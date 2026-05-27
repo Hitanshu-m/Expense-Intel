@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExpenseIntel - Personal Dashboard</title>
+    <meta name="description" content="Personal Expense Intelligence Dashboard for tracking and analyzing finances.">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Background Video -->
+<video autoplay muted loop playsinline id="bg-video">
+    <source src="assets/bg.mp4" type="video/mp4">
+</video>
+
+<!-- Overlay -->
+<div class="video-overlay"></div>
+    <!-- Login Screen -->
+    <div id="auth-screen" class="screen active">
+        <div class="auth-container glass">
+            <div class="auth-logo">
+                <i class="fa-solid fa-chart-pie color-primary"></i> Expense<span class="color-primary">Intel</span>
+            </div>
+            <h2>Welcome Back</h2>
+            <p>Enter your details to access your dashboard.</p>
+            <form id="login-form">
+                <div class="input-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="Enter Username" required>
+                </div>
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="password" required>
+                </div>
+                <!-- CAPTCHA -->
+                <div class="captcha-box">
+                    <div class="captcha-header">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span>Security Check</span>
+                    </div>
+                    <div class="captcha-question">
+                        <span id="captcha-text">Loading...</span>
+                        <button type="button" id="captcha-refresh" class="captcha-refresh-btn" title="New question">
+                            <i class="fa-solid fa-rotate"></i>
+                        </button>
+                    </div>
+                    <div class="input-group" style="margin-bottom: 0;">
+                        <input type="text" id="captcha-answer" placeholder="Type your answer here" autocomplete="off" required>
+                    </div>
+                    <div id="captcha-error" class="captcha-error hidden">❌ Wrong answer, try again!</div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Sign In <i class="fa-solid fa-arrow-right"></i></button>
+                <p class="auth-switch">
+                    Don't have an account?
+                    <a href="#" id="show-register">Create Account</a>
+                </p>
+            </form>
+        </div>
+        <div class="auth-container glass hidden" id="register-container">
+            <div class="auth-logo">
+                <i class="fa-solid fa-wallet"></i>
+                <span>ExpenseIntel</span>
+            </div>
+        
+            <h2>Create Account</h2>
+            <p>Register to continue</p>
+        
+            <form id="register-form">
+                <div class="input-group">
+                    <label>Username</label>
+                    <input type="text" id="register-username" required>
+                </div>
+        
+                <div class="input-group">
+                    <label>Email</label>
+                    <input type="email" id="register-email" required>
+                </div>
+        
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="register-password" required>
+                </div>
+        
+                <button type="submit" class="btn btn-primary btn-block">
+                    Register
+                </button>
+            </form>
+        
+            <p class="auth-switch">
+                Already have an account?
+                <a href="#" id="show-login">Login</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Main Dashboard Application -->
+    <div id="app-screen" class="screen">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fa-solid fa-chart-pie color-primary"></i> <span class="logo-text">Expense<span class="color-primary">Intel</span></span>
+            </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-target="dashboard" title="View overall summary"><i class="fa-solid fa-border-all"></i> <span>Dashboard</span></a>
+                <a href="#" class="nav-item" id="nav-add-expense" title="Quickly add a new transaction"><i class="fa-solid fa-circle-plus"></i> <span>Add Expense</span></a>
+                <a href="#" class="nav-item" data-target="transactions" title="View and filter all transactions"><i class="fa-solid fa-wallet"></i> <span>Transactions</span></a>
+                <a href="#" class="nav-item" data-target="budgets" title="Manage category limits"><i class="fa-solid fa-bullseye"></i> <span>Budgets</span></a>
+                <a href="#" class="nav-item" data-target="reports" title="View detailed charts"><i class="fa-solid fa-chart-line"></i> <span>Reports</span></a>
+                <a href="#" class="nav-item" data-target="settings" title="Application settings"><i class="fa-solid fa-gear"></i> <span>Settings</span></a>
+            </nav>
+            <div class="sidebar-bottom">
+                <div class="predictive-alert hidden" id="sidebar-alert">
+                    <i class="fa-solid fa-triangle-exclamation text-warning"></i>
+                    <div>
+                        <h4>Budget Alert</h4>
+                        <p>You may exceed your Food budget.</p>
+                    </div>
+                </div>
+                <a href="#" class="nav-item" id="logout-btn"><i class="fa-solid fa-arrow-right-from-bracket"></i> <span>Logout</span></a>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="top-header">
+                <div class="header-left">
+                    <h1 id="page-title">Dashboard</h1>
+                    <p class="current-date" id="current-date">Today</p>
+                </div>
+                <div class="header-right">
+                    <button id="theme-toggle" class="icon-btn" aria-label="Toggle Dark Mode">
+                        <i class="fa-solid fa-moon"></i>
+                    </button>
+                    <button class="btn btn-primary" id="add-transaction-btn">
+                        <i class="fa-solid fa-plus"></i> New Transaction
+                    </button>
+                    <div class="user-profile dropdown-container" id="user-profile-btn" aria-haspopup="true" aria-expanded="false">
+                        <div class="avatar" id="header-avatar">U</div>
+                        
+                        <!-- Profile Dropdown -->
+                        <div class="profile-dropdown glass" id="profile-dropdown">
+                            <div class="dropdown-header">
+                                <div class="avatar-large" id="dropdown-avatar">U</div>
+                                <div class="dropdown-user-info">
+                                    <h4 id="dropdown-name">User</h4>
+                                    <p id="dropdown-email" class="text-muted">Set up your profile</p>
+                                </div>
+                            </div>
+                            <hr class="dropdown-divider">
+                            <ul class="dropdown-menu">
+                                <li><a href="#" id="menu-view-profile"><i class="fa-solid fa-user"></i> View Profile</a></li>
+                                <li><a href="#" id="menu-edit-profile"><i class="fa-solid fa-pen-to-square"></i> Edit Profile</a></li>
+                                <li>
+                                    <a href="#" id="menu-change-photo"><i class="fa-solid fa-camera"></i> Change Photo</a>
+                                    <input type="file" id="avatar-upload" accept="image/*" hidden>
+                                </li>
+                                <div class="dropdown-divider"></div>
+                                <li><a href="#" id="menu-logout" class="text-danger"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Views Container -->
+            <div class="views-container">
+                <!-- Dashboard View -->
+                <div id="view-dashboard" class="view active">
+                    <!-- Summary Cards -->
+                    <div class="summary-cards">
+                        <div class="card summary-card glass">
+                            <div class="card-icon bg-danger-light text-danger">
+                                <i class="fa-solid fa-arrow-up"></i>
+                            </div>
+                            <div class="card-info">
+                                <h3>Total Expenses</h3>
+                                <h2 id="summary-expense">$0.00</h2>
+                            </div>
+                        </div>
+                        <div class="card summary-card glass">
+                            <div class="card-icon bg-primary-light text-primary">
+                                <i class="fa-solid fa-bullseye"></i>
+                            </div>
+                            <div class="card-info">
+                                <h3>Monthly Budget</h3>
+                                <h2 id="summary-budget">$0.00</h2>
+                            </div>
+                        </div>
+                        <div class="card summary-card glass" id="budget-status-card" title="Total Budget minus Current Month Expenses">
+                            <div class="card-icon bg-purple-light text-purple">
+                                <i class="fa-solid fa-scale-balanced"></i>
+                            </div>
+                            <div class="card-info">
+                                <h3>Remaining Budget</h3>
+                                <h2 id="summary-remaining">$0.00</h2>
+                            </div>
+                        </div>
+                        <div class="card summary-card glass">
+                            <div class="card-icon bg-success-light text-success">
+                                <i class="fa-solid fa-piggy-bank"></i>
+                            </div>
+                            <div class="card-info">
+                                <h3>Savings</h3>
+                                <h2 id="summary-savings">$0.00</h2>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI Insights Banner -->
+                    <div class="banner ai-banner glass">
+                        <div class="banner-icon"><i class="fa-solid fa-sparkles"></i></div>
+                        <div class="banner-text">
+                            <h3>Intelligence Insight</h3>
+                            <p id="ai-insight-text">Analyzing your spending patterns...</p>
+                        </div>
+                    </div>
+
+                    <!-- Data Viz Grid (Dashboard version has a copy, Reports has a fuller version) -->
+                    <div class="bento-grid">
+                        <div class="card chart-card glass grid-col-span-2">
+                            <div class="card-header">
+                                <h3>Spending Trends</h3>
+                                <div class="chart-actions">
+                                    <select id="trend-period" class="select-sm">
+                                        <option value="weekly">Weekly</option>
+                                        <option selected value="monthly">Monthly</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="trendChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="card chart-card glass">
+                            <div class="card-header">
+                                <h3>Expenses by Category</h3>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="categoryPieChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Transactions -->
+                    <div class="card table-card glass">
+                        <div class="card-header">
+                            <h3>Recent Transactions</h3>
+                            <button class="btn btn-outline btn-sm" onclick="document.querySelector('[data-target=\'transactions\']').click()">View All</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="transaction-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Description</th>
+                                        <th>Category</th>
+                                        <th class="text-right">Amount</th>
+                                        <th class="text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recent-transactions-tbody">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                            <div id="no-transactions-msg" class="empty-state hidden">
+                                <div class="empty-icon"><i class="fa-solid fa-receipt"></i></div>
+                                <p>No transactions yet.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transactions View -->
+                <div id="view-transactions" class="view">
+                    <div class="card table-card glass full-height">
+                        <div class="card-header flex-between" style="flex-wrap: wrap; gap: 1rem;">
+                            <h3>All Transactions</h3>
+                            <div class="filters advanced-filters" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                <input type="text" id="search-transaction" placeholder="Search description..." class="search-input" title="Search by description">
+                                <select id="filter-category" class="search-input" title="Filter by Category">
+                                    <option value="">All Categories</option>
+                                    <option value="Food">Food</option>
+                                    <option value="Transport">Transport</option>
+                                    <option value="Shopping">Shopping</option>
+                                    <option value="Bills">Bills</option>
+                                    <option value="Entertainment">Entertainment</option>
+                                    <option value="Healthcare">Healthcare</option>
+                                    <option value="Income">Income</option>
+                                    <option value="Others">Others</option>
+                                </select>
+                                <input type="date" id="filter-date-start" class="search-input" title="Start Date">
+                                <input type="date" id="filter-date-end" class="search-input" title="End Date">
+                                <input type="number" id="filter-min-amt" placeholder="Min $" class="search-input" style="width: 80px;" title="Minimum Amount">
+                                <input type="number" id="filter-max-amt" placeholder="Max $" class="search-input" style="width: 80px;" title="Maximum Amount">
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="transaction-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Description</th>
+                                        <th>Category</th>
+                                        <th class="text-right">Amount</th>
+                                        <th class="text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="all-transactions-tbody">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Budgets View -->
+                <div id="view-budgets" class="view">
+                    <div class="budgets-header">
+                        <button class="btn btn-primary" id="set-budget-btn"><i class="fa-solid fa-plus"></i> Set Category Budget</button>
+                    </div>
+                    <div class="budgets-grid" id="budgets-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Reports View -->
+                <div id="view-reports" class="view">
+                    <div class="summary-cards">
+                        <div class="card summary-card glass">
+                            <div class="card-icon bg-warning-light text-warning">
+                                <i class="fa-solid fa-fire-flame-curved"></i>
+                            </div>
+                            <div class="card-info">
+                                <h3>Highest Spend Category</h3>
+                                <h2 id="report-high-cat">--</h2>
+                            </div>
+                        </div>
+                        <div class="card summary-card glass">
+                            <div class="card-icon bg-danger-light text-danger">
+                                <i class="fa-solid fa-calendar-minus"></i>
+                            </div>
+                            <div class="card-info">
+                                <h3>Total Monthly Expenses</h3>
+                                <h2 id="report-month-spend">$0.00</h2>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bento-grid">
+                        <div class="card chart-card glass grid-col-span-2">
+                            <div class="card-header">
+                                <h3>Spending Over Time (Line Chart)</h3>
+                                <div class="chart-actions">
+                                    <select id="line-trend-period" class="select-sm">
+                                        <option value="weekly">Weekly</option>
+                                        <option selected value="monthly">Monthly</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="reportsLineChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="card chart-card glass">
+                            <div class="card-header">
+                                <h3>Expenses Distribution</h3>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="reportsPieChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings View -->
+                <div id="view-settings" class="view">
+                    <div class="bento-grid">
+                        <div class="card glass">
+                            <div class="card-header">
+                                <h3>Preferences</h3>
+                            </div>
+                            <div style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem;">
+                                <div class="input-group" style="margin-bottom: 0;">
+                                    <label>Currency Format</label>
+                                    <select id="setting-currency">
+                                        <option value="USD">USD ($)</option>
+                                        <option value="EUR">EUR (€)</option>
+                                        <option value="GBP">GBP (£)</option>
+                                        <option value="JPY">JPY (¥)</option>
+                                        <option value="INR">INR (₹)</option>
+                                    </select>
+                                </div>
+                                <div class="input-group" style="margin-bottom: 0;">
+                                    <label>Application Theme</label>
+                                    <div class="toggle-group">
+                                        <input type="radio" id="theme-radio-light" name="theme-pref" value="light">
+                                        <label for="theme-radio-light" class="toggle-btn"><i class="fa-solid fa-sun"></i> Light</label>
+                                        <input type="radio" id="theme-radio-dark" name="theme-pref" value="dark" checked>
+                                        <label for="theme-radio-dark" class="toggle-btn"><i class="fa-solid fa-moon"></i> Dark</label>
+                                    </div>
+                                    <p class="text-muted" style="margin-top: 0.5rem; font-size: 0.85rem;">You can also use the toggle in the header menu.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card glass">
+                            <div class="card-header">
+                                <h3>Data Management</h3>
+                            </div>
+                            <div style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem;">
+                                <div>
+                                    <p style="margin-bottom: 0.5rem;">Download a secure backup of all your transactions as a CSV file.</p>
+                                    <button class="btn btn-outline" id="export-csv-btn"><i class="fa-solid fa-download"></i> Export Data CSV</button>
+                                </div>
+                                <hr style="border-top: 1px solid var(--border-color); border-bottom: none;">
+                                <div>
+                                    <h4 class="text-danger" style="margin-bottom: 0.5rem;">Danger Zone</h4>
+                                    <p class="text-muted" style="margin-bottom: 1rem; font-size: 0.85rem;">Permanently remove all budgets and transactions. This cannot be undone.</p>
+                                    <button class="btn btn-primary" style="background-color: var(--danger);" id="reset-data-btn"><i class="fa-solid fa-triangle-exclamation"></i> Reset Form Data</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add Transaction Modal -->
+    <div id="transaction-modal" class="modal">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h3 id="modal-title">New Transaction</h3>
+                <button class="close-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="transaction-form">
+                    <input type="hidden" id="trans-id">
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label>Type</label>
+                            <div class="toggle-group">
+                                <input type="radio" id="type-expense" name="trans-type" value="expense" checked>
+                                <label for="type-expense" class="toggle-btn">Expense</label>
+                                <input type="radio" id="type-income" name="trans-type" value="income">
+                                <label for="type-income" class="toggle-btn">Income</label>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label for="trans-date">Date</label>
+                            <input type="date" id="trans-date" required>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label for="trans-amount">Amount</label>
+                        <div class="amount-input">
+                            <span class="currency-symbol">$</span>
+                            <input type="number" id="trans-amount" step="0.01" min="0.01" placeholder="0.00" required>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label for="trans-desc">Description</label>
+                        <input type="text" id="trans-desc" placeholder="E.g., Walmart groceries, Salary, Uber" required>
+                        <small class="hint">Categories will be auto-detected for known expenses.</small>
+                    </div>
+                    <div class="input-group">
+                        <label for="trans-category">Category (Optional Override)</label>
+                        <select id="trans-category">
+                            <option value="Auto">Auto-detect</option>
+                            <option value="Food">Food</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Bills">Bills</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Healthcare">Healthcare</option>
+                            <option value="Income">Income</option>
+                            <option value="Others">Others</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block mt-4">Save Transaction</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Set Budget Modal -->
+    <div id="budget-modal" class="modal">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h3>Set Category Budget</h3>
+                <button class="close-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="budget-form">
+                    <div class="input-group">
+                        <label for="budget-category">Category</label>
+                        <select id="budget-category" required>
+                            <option value="Food">Food</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Bills">Bills</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Healthcare">Healthcare</option>
+                            <option value="Others">Others</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="budget-amount">Monthly Limit</label>
+                        <div class="amount-input">
+                            <span class="currency-symbol">$</span>
+                            <input type="number" id="budget-amount" step="1" min="1" placeholder="0.00" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block mt-4">Save Budget</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div id="profile-modal" class="modal">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h3>Edit Profile</h3>
+                <button class="close-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="profile-form">
+                    <div class="input-group">
+                        <label for="profile-name">Display Name</label>
+                        <input type="text" id="profile-name" placeholder="E.g. John Doe" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="profile-email">Email Address (Optional)</label>
+                        <input type="email" id="profile-email" placeholder="john@example.com">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block mt-4">Save Changes</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="app.js"></script>
+</body>
+</html> 
