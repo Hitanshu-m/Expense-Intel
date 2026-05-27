@@ -4,7 +4,7 @@
 This is an expense tracking web application built using HTML, CSS, and JavaScript. It helps users manage their daily expenses in one platform. Users can add and track their expenses while keeping a clear overview of their spending habits. The goal of this project is to make expense management simple, fast, and user-friendly.
 
 🌐 Live Demo
-👉 (Add your deployed link here)
+👉 https://expenseintel.netlify.app/
 
 ⚙️ Tech Stack
 HTML, CSS, JavaScript
